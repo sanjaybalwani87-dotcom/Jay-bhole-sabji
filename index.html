@@ -351,7 +351,7 @@
       { name: "Dhaniya", qty: 30, unit: "kg", rate: 50 }
     ];
     let bills = JSON.parse(localStorage.getItem("jbs_bills") || "[]");
-    let khata = JSON.parse(localStorage.getItem("jbs_khata") || "[]"); // {id,date,time,party,type:'Credit'|'Debit',amt,mode,note,billNo}
+    let khata = JSON.parse(localStorage.getItem("jbs_khata") || "[]");
     let billNo = Number(localStorage.getItem("jbs_billNo") || "1");
     let cart = [];
     let expandedParty = null;
@@ -488,7 +488,6 @@
       };
       bills.unshift(bill);
 
-      // Stock minus
       bill.items.forEach(it => {
         const idx = stock.findIndex(s => s.name.toLowerCase() === it.name.toLowerCase());
         if (idx >= 0) {
@@ -496,7 +495,6 @@
         }
       });
 
-      // Udhar entry
       if (due > 0) {
         khata.unshift({
           id: Date.now(),
@@ -724,7 +722,6 @@
       if (idx < 0) return;
       if (!confirm(`Bill #${billNumber} aur iski baki entry delete karni hai?`)) return;
       bills.splice(idx, 1);
-      // Linked Khata Udhar entry bhi delete karein
       khata = khata.filter(k => k.billNo !== billNumber && k.note !== "Bill #" + billNumber + " Baki");
       saveAll();
       refreshDropdowns();
