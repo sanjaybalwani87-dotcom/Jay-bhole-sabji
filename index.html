@@ -264,8 +264,8 @@
             </select>
           </div>
           <div>
-            <label>Note (Optional)</label>
-            <input id="jNote" placeholder="Purana baki jama" />
+            <label>Tarikh (Date)</label>
+            <input id="jDate" type="date" />
           </div>
         </div>
 
@@ -351,7 +351,7 @@
       { name: "Dhaniya", qty: 30, unit: "kg", rate: 50 }
     ];
     let bills = JSON.parse(localStorage.getItem("jbs_bills") || "[]");
-    let khata = JSON.parse(localStorage.getItem("jbs_khata") || "[]"); // {id,date,time,party,type:'Credit'|'Debit',amt,mode,note}
+    let khata = JSON.parse(localStorage.getItem("jbs_khata") || "[]"); // {id,date,time,party,type:'Credit'|'Debit',amt,mode,note,billNo}
     let billNo = Number(localStorage.getItem("jbs_billNo") || "1");
     let cart = [];
     let expandedParty = null;
@@ -381,7 +381,12 @@
         document.getElementById("tab" + name).classList.toggle("hidden", name !== t);
         document.getElementById("nav" + name).classList.toggle("active", name === t);
       });
-      if (t === "Khata") renderKhata();
+      if (t === "Khata") {
+        if (!document.getElementById("jDate").value) {
+          document.getElementById("jDate").value = todayISO();
+        }
+        renderKhata();
+      }
       if (t === "Stock") renderStock();
       if (t === "History") renderHistory();
     }
@@ -495,6 +500,7 @@
       if (due > 0) {
         khata.unshift({
           id: Date.now(),
+          billNo: bill.no,
           date: bill.date,
           time: bill.time,
           party: bill.party,
@@ -570,7 +576,7 @@
         <div class="p-center">${SHOP_ADDR.replace(/\n/g, "<br>")}</div>
         <div class="p-line"></div>
         <div class="p-center p-bold">${heading}</div>
-        <div>Date: ${entry.date} ${entry.time}</div>
+        <div>Tarikh: ${entry.date} ${entry.time || ""}</div>
         <div>Party: ${entry.party}</div>
         <div>Mode: ${entry.mode}</div>
         <div class="p-line"></div>
@@ -601,7 +607,6 @@
       const type = document.getElementById("jType").value;
       const isCredit = type === "Credit";
       document.getElementById("jAmtLabel").textContent = isCredit ? "Purana Baki Amount (₹)" : "Jama Amount (₹)";
-      document.getElementById("jNote").placeholder = isCredit ? "e.g. Purana baki" : "Purana baki jama";
       document.getElementById("jModeWrap").style.display = isCredit ? "none" : "block";
       document.getElementById("jSaveBtn").textContent = isCredit
         ? "+ Purana Baki Save & Print"
@@ -613,17 +618,25 @@
       const amt = Number(document.getElementById("jAmt").value);
       const type = document.getElementById("jType").value;
       const mode = type === "Credit" ? "Udhar" : document.getElementById("jMode").value;
-      const note = document.getElementById("jNote").value.trim();
+      const date = document.getElementById("jDate").value || todayISO();
       if (!party || !amt) {
         alert("Party naam aur amount bharein.");
         return;
       }
-      const entry = { id: Date.now(), date: todayISO(), time: nowTime(), party, type, amt, mode, note };
+      const entry = {
+        id: Date.now(),
+        date,
+        time: nowTime(),
+        party,
+        type,
+        amt,
+        mode,
+        note: type === "Credit" ? "Purana Baki" : ""
+      };
       khata.unshift(entry);
       saveAll();
       refreshDropdowns();
       document.getElementById("jAmt").value = "";
-      document.getElementById("jNote").value = "";
       renderKhata();
       if (shouldPrint) printKhataSlip(entry);
     }
@@ -648,10 +661,13 @@
     function deleteBill(billNumber) {
       const idx = bills.findIndex(b => b.no === billNumber);
       if (idx < 0) return;
-      if (!confirm(`Bill #${billNumber} delete karna hai?`)) return;
+      if (!confirm(`Bill #${billNumber} aur iski baki entry delete karni hai?`)) return;
       bills.splice(idx, 1);
+      // Linked Khata Udhar entry bhi delete karein
+      khata = khata.filter(k => k.billNo !== billNumber && k.note !== "Bill #" + billNumber + " Baki");
       saveAll();
       refreshDropdowns();
+      renderKhata();
       renderHistory();
     }
 
@@ -729,6 +745,7 @@
       updateKhataFormUI();
       document.getElementById("jName").value = party;
       document.getElementById("jAmt").value = bal;
+      document.getElementById("jDate").value = todayISO();
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
 
@@ -823,7 +840,7 @@
             <strong>${j.type === "Credit" ? "Udhar/Baki" : "Jama"} • ${j.party}</strong>
             <span class="badge ${j.type === "Credit" ? "Udhar" : "Jama"}">${j.type === "Credit" ? "Baki" : "Jama"} ₹${j.amt}</span>
           </div>
-          <div style="font-size:11px;color:#555;margin-top:3px;">Mode: ${j.mode} (${j.time}) ${j.note ? "• " + j.note : ""}</div>
+          <div style="font-size:11px;color:#555;margin-top:3px;">Mode: ${j.mode} (${j.time || ""}) ${j.note ? "• " + j.note : ""}</div>
           <div class="btn-row">
             <button class="btn btn-outline btn-sm" onclick="printKhataSlip(khata.find(x => String(x.id) === '${j.id}'))">Print Slip</button>
             <button class="btn btn-danger btn-sm" onclick="deleteKhataEntry('${j.id}')">Del</button>
@@ -848,6 +865,7 @@
 
     // Init
     document.getElementById("histDate").value = todayISO();
+    document.getElementById("jDate").value = todayISO();
     refreshDropdowns();
     renderCart();
   </script>
