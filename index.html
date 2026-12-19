@@ -440,7 +440,7 @@
       tbody.innerHTML = cart.map((c, i) => `
         <tr>
           <td>${c.name}</td>
-          <td class="num">${c.qty}${c.unit}</td>
+          <td class="num">${c.qty} ${c.unit}</td>
           <td class="num">₹${c.rate}</td>
           <td class="num">₹${c.amt}</td>
           <td class="num"><button class="btn btn-danger btn-sm" onclick="removeCartItem(${i})">×</button></td>
@@ -531,7 +531,7 @@
         <div class="p-center">${SHOP_ADDR.replace(/\n/g, "<br>")}</div>
         <div class="p-line"></div>
         <div>Bill No: #${bill.no}</div>
-        <div>Date: ${bill.date}${bill.time}</div>
+        <div>Date: ${bill.date} ${bill.time}</div>
         <div>Party: ${bill.party}</div>
         <div class="p-line"></div>
         <table class="p-table">
@@ -576,7 +576,7 @@
         <div class="p-center">${SHOP_ADDR.replace(/\n/g, "<br>")}</div>
         <div class="p-line"></div>
         <div class="p-center p-bold">${heading}</div>
-        <div>Tarikh: ${entry.date}${entry.time || ""}</div>
+        <div>Tarikh: ${entry.date} ${entry.time || ""}</div>
         <div>Party: ${entry.party}</div>
         <div>Mode: ${entry.mode}</div>
         <div class="p-line"></div>
@@ -601,14 +601,29 @@
     function formatDisplayDate(iso) {
       if (!iso) return "";
       const p = String(iso).split("-");
-      return p.length === 3 ? `${p[2]}-${p[1]}-${p[0]}` : iso; }  function buildWABillText(bill) { const line = "━━━━━━━━━━━━━━━━━━"; const itemsText = bill.items.map((c, idx) => `${idx + 1}. ${c.name}\n${c.qty} ${c.unit} × ₹${c.rate} = *₹${Number(c.amt).toFixed(2)}*` ).join("\n");  let msg = `*🥬 ${SHOP_NAME}*\n`;
+      return p.length === 3 ? `${p[2]}-${p[1]}-${p[0]}` : iso;
+    }
+
+    function buildWABillText(bill) {
+      const line = "━━━━━━━━━━━━━━━━━━";
+      const itemsText = bill.items.map((c, idx) =>
+        `${idx + 1}. ${c.name}\n   ${c.qty} ${c.unit} × ₹${c.rate} = *₹${Number(c.amt).toFixed(2)}*`
+      ).join("\n");
+
+      let msg = `*🥬 ${SHOP_NAME}*\n`;
       msg += `National Highway 8\nKamalpur Sabji Mandi\n${line}\n`;
-      msg += `*Bill No:* #${bill.no}\n`; msg += `*Date:* ${formatDisplayDate(bill.date)} | ${bill.time}\n`; msg += `*Party:* ${bill.party}\n`;
-      if (bill.phone) msg += `*Mobile:* ${bill.phone}\n`; msg += `${line}\n*ITEMS*\n${itemsText}\n${line}\n`;
-      msg += `*TOTAL BILL: ₹${Number(bill.total).toFixed(2)}*\n`; msg += `*Mode:* ${bill.mode}\n`;
+      msg += `*Bill No:* #${bill.no}\n`;
+      msg += `*Date:* ${formatDisplayDate(bill.date)} | ${bill.time}\n`;
+      msg += `*Party:* ${bill.party}\n`;
+      if (bill.phone) msg += `*Mobile:* ${bill.phone}\n`;
+      msg += `${line}\n*ITEMS*\n${itemsText}\n${line}\n`;
+      msg += `*TOTAL BILL: ₹${Number(bill.total).toFixed(2)}*\n`;
+      msg += `*Mode:* ${bill.mode}\n`;
       msg += `*Abhi Jama:* ₹${Number(bill.paid).toFixed(2)}\n`;
       if (Number(bill.due) > 0) {
-        msg += `*Baki (Udhar): ₹${Number(bill.due).toFixed(2)}*\n`; } msg += `${line}\nDhanyawad! Phir Aayein.`;
+        msg += `*Baki (Udhar): ₹${Number(bill.due).toFixed(2)}*\n`;
+      }
+      msg += `${line}\nDhanyawad! Phir Aayein.`;
       return msg;
     }
 
@@ -617,7 +632,86 @@
       const waNumber = formatWAPhone(bill.phone);
       const url = waNumber
         ? `https://wa.me/${waNumber}?text=${encodeURIComponent(msg)}`
-        : `https://wa.me/?text=${encodeURIComponent(msg)}`; window.open(url, "_blank"); }  function shareCurrentWA() { if (!cart.length) { alert("Bill khali hai."); return; } const party = document.getElementById("custName").value.trim() \vert{}\vert{} "Customer"; const phone = document.getElementById("custPhone").value.trim(); const mode = document.getElementById("payMode").value; const total = cart.reduce((s, c) => s + c.amt, 0); const paid = Number(document.getElementById("paidNow").value) \vert{}\vert{} 0; const due = Math.max(0, Math.round((total - paid) * 100) / 100);  const previewBill = { no: billNo, date: todayISO(), time: nowTime(), party, phone, mode: due > 0 ? "Udhar" : mode, items: [...cart], total, paid, due }; sendBillWA(previewBill); }  // KHATA (CREDIT / DEBIT) function updateKhataFormUI() { const type = document.getElementById("jType").value; const isCredit = type === "Credit"; document.getElementById("jAmtLabel").textContent = isCredit ? "Purana Baki Amount (₹)" : "Jama Amount (₹)"; document.getElementById("jModeWrap").style.display = isCredit ? "none" : "block"; document.getElementById("jSaveBtn").textContent = isCredit ? "+ Purana Baki Save & Print" : "+ Jama Save & Print Slip"; }  function addKhataEntry(shouldPrint) { const party = document.getElementById("jName").value.trim(); const amt = Number(document.getElementById("jAmt").value); const type = document.getElementById("jType").value; const mode = type === "Credit" ? "Udhar" : document.getElementById("jMode").value; const date = document.getElementById("jDate").value \vert{}\vert{} todayISO(); if (!party \vert{}\vert{} !amt) { alert("Party naam aur amount bharein."); return; } const entry = { id: Date.now(), date, time: nowTime(), party, type, amt, mode, note: type === "Credit" ? "Purana Baki" : "" }; khata.unshift(entry); saveAll(); refreshDropdowns(); document.getElementById("jAmt").value = ""; renderKhata(); if (shouldPrint) printKhataSlip(entry); }  function togglePartyHistory(party) { expandedParty = (expandedParty === party) ? null : party; renderKhata(); }  function deleteKhataEntry(id) { const target = khata.find(k => String(k.id) === String(id)); if (!target) return; const label = target.type === "Credit" ? "Udhar/Baki" : "Jama"; if (!confirm(`${target.party} ki ₹${target.amt} (${label}) entry delete karni hai?`)) return;
+        : `https://wa.me/?text=${encodeURIComponent(msg)}`;
+      window.open(url, "_blank");
+    }
+
+    function shareCurrentWA() {
+      if (!cart.length) {
+        alert("Bill khali hai.");
+        return;
+      }
+      const party = document.getElementById("custName").value.trim() || "Customer";
+      const phone = document.getElementById("custPhone").value.trim();
+      const mode = document.getElementById("payMode").value;
+      const total = cart.reduce((s, c) => s + c.amt, 0);
+      const paid = Number(document.getElementById("paidNow").value) || 0;
+      const due = Math.max(0, Math.round((total - paid) * 100) / 100);
+
+      const previewBill = {
+        no: billNo,
+        date: todayISO(),
+        time: nowTime(),
+        party,
+        phone,
+        mode: due > 0 ? "Udhar" : mode,
+        items: [...cart],
+        total,
+        paid,
+        due
+      };
+      sendBillWA(previewBill);
+    }
+
+    // KHATA (CREDIT / DEBIT)
+    function updateKhataFormUI() {
+      const type = document.getElementById("jType").value;
+      const isCredit = type === "Credit";
+      document.getElementById("jAmtLabel").textContent = isCredit ? "Purana Baki Amount (₹)" : "Jama Amount (₹)";
+      document.getElementById("jModeWrap").style.display = isCredit ? "none" : "block";
+      document.getElementById("jSaveBtn").textContent = isCredit
+        ? "+ Purana Baki Save & Print"
+        : "+ Jama Save & Print Slip";
+    }
+
+    function addKhataEntry(shouldPrint) {
+      const party = document.getElementById("jName").value.trim();
+      const amt = Number(document.getElementById("jAmt").value);
+      const type = document.getElementById("jType").value;
+      const mode = type === "Credit" ? "Udhar" : document.getElementById("jMode").value;
+      const date = document.getElementById("jDate").value || todayISO();
+      if (!party || !amt) {
+        alert("Party naam aur amount bharein.");
+        return;
+      }
+      const entry = {
+        id: Date.now(),
+        date,
+        time: nowTime(),
+        party,
+        type,
+        amt,
+        mode,
+        note: type === "Credit" ? "Purana Baki" : ""
+      };
+      khata.unshift(entry);
+      saveAll();
+      refreshDropdowns();
+      document.getElementById("jAmt").value = "";
+      renderKhata();
+      if (shouldPrint) printKhataSlip(entry);
+    }
+
+    function togglePartyHistory(party) {
+      expandedParty = (expandedParty === party) ? null : party;
+      renderKhata();
+    }
+
+    function deleteKhataEntry(id) {
+      const target = khata.find(k => String(k.id) === String(id));
+      if (!target) return;
+      const label = target.type === "Credit" ? "Udhar/Baki" : "Jama";
+      if (!confirm(`${target.party} ki ₹${target.amt} (${label}) entry delete karni hai?`)) return;
       khata = khata.filter(k => String(k.id) !== String(id));
       saveAll();
       refreshDropdowns();
@@ -666,4 +760,176 @@
       box.innerHTML = filtered.map(p => {
         const badgeClass = p.bal > 0 ? "Udhar" : (p.bal < 0 ? "Advance" : "");
         const badgeText = p.bal > 0
-          ? `Baki: ₹${p.bal}` : (p.bal < 0 ? `Advance: ₹${Math.
+          ? `Baki: ₹${p.bal}`
+          : (p.bal < 0 ? `Advance: ₹${Math.abs(p.bal)}` : "Clear");
+        const isOpen = expandedParty === p.party;
+        const safeParty = escAttr(p.party);
+
+        const entriesHtml = isOpen ? `
+          <div class="khata-history">
+            ${p.entries.map(e => `
+              <div class="khata-entry">
+                <div>
+                  <strong>${e.type === "Credit" ? "Udhar / Baki" : "Jama"} • ₹${e.amt}</strong>
+                  <div style="color:#6b7280;">${e.date} ${e.time || ""} • ${e.mode}${e.note ? " • " + e.note : ""}</div>
+                </div>
+                <div style="display:flex;gap:4px;">
+                  <button class="btn btn-outline btn-sm" onclick="printKhataSlip(khata.find(x => String(x.id) === '${e.id}'))">Slip</button>
+                  <button class="btn btn-danger btn-sm" onclick="deleteKhataEntry('${e.id}')">Del</button>
+                </div>
+              </div>
+            `).join("")}
+          </div>
+        ` : "";
+
+        return `
+          <div class="list-item">
+            <div class="list-top">
+              <strong>${p.party}</strong>
+              <span class="badge ${badgeClass}">${badgeText}</span>
+            </div>
+            <div style="font-size:11px;color:#555;margin-top:4px;">
+              Kul Udhar: ₹${p.credit} | Kul Jama: ₹${p.debit} (${p.entries.length} entries)
+            </div>
+            <div class="btn-row">
+              ${p.bal > 0 ? `<button class="btn btn-outline btn-sm" onclick="quickFillJama('${safeParty}', ${p.bal})">Jama Karein</button>` : ""}
+              <button class="btn btn-outline btn-sm" onclick="togglePartyHistory('${safeParty}')">${isOpen ? "History Band Karein" : "History / Delete"}</button>
+            </div>
+            ${entriesHtml}
+          </div>
+        `;
+      }).join("");
+    }
+
+    function quickFillJama(party, bal) {
+      document.getElementById("jType").value = "Debit";
+      updateKhataFormUI();
+      document.getElementById("jName").value = party;
+      document.getElementById("jAmt").value = bal;
+      document.getElementById("jDate").value = todayISO();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    // STOCK
+    function saveStock() {
+      const name = document.getElementById("sName").value.trim();
+      const qty = Number(document.getElementById("sQty").value) || 0;
+      const unit = document.getElementById("sUnit").value;
+      const rate = Number(document.getElementById("sRate").value) || 0;
+      if (!name) { alert("Sabji ka naam likhein."); return; }
+      const idx = stock.findIndex(s => s.name.toLowerCase() === name.toLowerCase());
+      if (idx >= 0) {
+        stock[idx] = { name, qty, unit, rate };
+      } else {
+        stock.push({ name, qty, unit, rate });
+      }
+      saveAll();
+      refreshDropdowns();
+      renderStock();
+      document.getElementById("sName").value = "";
+      document.getElementById("sQty").value = "";
+      document.getElementById("sRate").value = "";
+    }
+
+    function deleteStock(i) {
+      if (!confirm("Ye item stock se hatana hai?")) return;
+      stock.splice(i, 1);
+      saveAll();
+      refreshDropdowns();
+      renderStock();
+    }
+
+    function renderStock() {
+      const box = document.getElementById("stockList");
+      box.innerHTML = stock.map((s, i) => `
+        <div class="list-item list-top">
+          <div>
+            <strong>${s.name}</strong>
+            <div style="font-size:11px;color:#555;">Stock: ${s.qty} ${s.unit} | Rate: ₹${s.rate}/${s.unit}</div>
+          </div>
+          <button class="btn btn-danger btn-sm" onclick="deleteStock(${i})">Del</button>
+        </div>
+      `).join("");
+    }
+
+    // HISTORY
+    function renderHistory() {
+      const d = document.getElementById("histDate").value || todayISO();
+      const dayBills = bills.filter(b => b.date === d);
+      const dayKhata = khata.filter(k => k.date === d);
+      const dayJama = dayKhata.filter(k => k.type === "Debit");
+
+      const totalSale = dayBills.reduce((s, b) => s + Number(b.total), 0);
+      const cashIn = dayBills.filter(b => b.mode === "Cash").reduce((s, b) => s + Number(b.paid), 0) +
+                     dayJama.filter(j => j.mode === "Cash").reduce((s, j) => s + Number(j.amt), 0);
+      const upiIn = dayBills.filter(b => b.mode === "UPI").reduce((s, b) => s + Number(b.paid), 0) +
+                    dayJama.filter(j => j.mode === "UPI").reduce((s, j) => s + Number(j.amt), 0);
+      const udharOut = dayBills.reduce((s, b) => s + Number(b.due), 0);
+
+      document.getElementById("dayStats").innerHTML = `
+        <div class="stat"><div class="val">₹${totalSale.toFixed(0)}</div><div class="lbl">Aaj ki Sale</div></div>
+        <div class="stat"><div class="val" style="color:#b91c1c;">₹${udharOut.toFixed(0)}</div><div class="lbl">Aaj ka Udhar</div></div>
+        <div class="stat"><div class="val">₹${cashIn.toFixed(0)}</div><div class="lbl">Cash Jama</div></div>
+        <div class="stat"><div class="val">₹${upiIn.toFixed(0)}</div><div class="lbl">UPI Jama</div></div>
+      `;
+
+      const box = document.getElementById("historyList");
+      if (!dayBills.length && !dayKhata.length) {
+        box.innerHTML = `<div style="text-align:center;color:#6b7280;font-size:12px;">Is date par koi entry nahi hai.</div>`;
+        return;
+      }
+
+      const bHtml = dayBills.map(b => `
+        <div class="list-item">
+          <div class="list-top">
+            <strong>#${b.no} • ${b.party}</strong>
+            <span class="badge ${b.mode}">${b.mode}</span>
+          </div>
+          <div style="font-size:11px;color:#555;margin-top:3px;">
+            Total: ₹${b.total} | Paid: ₹${b.paid} | Baki: ₹${b.due} (${b.time})
+          </div>
+          <div class="btn-row">
+            <button class="btn btn-outline btn-sm" onclick='printBillReceipt(bills[${bills.indexOf(b)}])'>Print 2"</button>
+            <button class="btn btn-wa btn-sm" onclick="sendBillWA(bills[${bills.indexOf(b)}])">WhatsApp</button>
+            <button class="btn btn-danger btn-sm" onclick="deleteBill(${b.no})">Del</button>
+          </div>
+        </div>
+      `).join("");
+
+      const kHtml = dayKhata.map(j => `
+        <div class="list-item">
+          <div class="list-top">
+            <strong>${j.type === "Credit" ? "Udhar/Baki" : "Jama"} • ${j.party}</strong>
+            <span class="badge ${j.type === "Credit" ? "Udhar" : "Jama"}">${j.type === "Credit" ? "Baki" : "Jama"} ₹${j.amt}</span>
+          </div>
+          <div style="font-size:11px;color:#555;margin-top:3px;">Mode: ${j.mode} (${j.time || ""}) ${j.note ? "• " + j.note : ""}</div>
+          <div class="btn-row">
+            <button class="btn btn-outline btn-sm" onclick="printKhataSlip(khata.find(x => String(x.id) === '${j.id}'))">Print Slip</button>
+            <button class="btn btn-danger btn-sm" onclick="deleteKhataEntry('${j.id}')">Del</button>
+          </div>
+        </div>
+      `).join("");
+
+      box.innerHTML = bHtml + kHtml;
+    }
+
+    function exportCSV() {
+      let csv = "Bill No,Date,Time,Party,Mode,Total,Paid,Due\n";
+      bills.forEach(b => {
+        csv += `${b.no},${b.date},${b.time},"${b.party}",${b.mode},${b.total},${b.paid},${b.due}\n`;
+      });
+      const blob = new Blob([csv], { type: "text/csv" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "jay-bhole-sabji-bills.csv";
+      a.click();
+    }
+
+    // Init
+    document.getElementById("histDate").value = todayISO();
+    document.getElementById("jDate").value = todayISO();
+    refreshDropdowns();
+    renderCart();
+  </script>
+</body>
+</html>
